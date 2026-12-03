@@ -6270,10 +6270,12 @@ if (
     label: "Fully Paid",
     cls: "paid",
     detail: lateMatch
-      ? `Delayed — ${lateMatch[1]} Days`
-      : advanceMatch
-        ? `Advance — ${advanceMatch[1]} Days`
-        : ""
+  ? `Delayed — ${lateMatch[1]} Days`
+  : advanceMatch
+    ? `Advance — ${advanceMatch[1]} Days`
+    : /paid on time/i.test(savedDueStatus)
+      ? "On Time"
+      : ""
   };
 }
 
@@ -6442,8 +6444,13 @@ if (
                   st.cls === "paid" ? "#15803d" : "#1d4ed8"
                 }">${esc(st.label)}</strong>
                 ${st.detail
-                  ? `<div style="font-size:12px;color:#b91c1c;">${esc(st.detail)}</div>`
-                  : ""}
+  ? `<div style="font-size:12px;font-weight:600;color:${
+      st.detail.startsWith("Delayed") ? "#b91c1c" :
+      st.detail.startsWith("Advance") ? "#ca8a04" :
+      st.detail === "On Time" ? "#9333ea" :
+      "#1d4ed8"
+    };">${esc(st.detail)}</div>`
+  : ""}
               </td>
             </tr>
           `;
