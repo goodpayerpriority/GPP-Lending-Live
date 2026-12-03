@@ -3206,13 +3206,18 @@ async function renderLoanHistory() {
         </td>
 
         <td>
-          <b>
-            ${escapeHtml(
-              application.due_status ||
-              application.payment_status ||
-              "Paid"
-            )}
-          </b>
+          <div>
+  <b style="color:#15803d;">Fully Paid</b>
+  ${
+    /paid late|delayed/i.test(String(application.due_status || ""))
+      ? `<div style="color:#b91c1c;font-weight:700;margin-top:5px;">
+          Delayed — ${
+            (String(application.due_status).match(/(\d+)\s*day/i) || [])[1] || "—"
+          } Days
+        </div>`
+      : ""
+  }
+</div>
 
           <br><br>
 
@@ -6246,12 +6251,21 @@ async function viewCustomerMyAccount(userId) {
       const late = isActiveLoan(row) ? daysLate(due) : 0;
 
       if (
-        payment === "paid" ||
-        loan === "paid" ||
-        /fully paid|paid/i.test(status)
-      ) {
-        return { label: "Fully Paid", cls: "paid", detail: "" };
-      }
+  payment === "paid" ||
+  loan === "paid" ||
+  /fully paid|paid/i.test(status)
+) {
+  const savedDueStatus = String(row.due_status || "");
+  const lateMatch = savedDueStatus.match(/(?:paid late|delayed)[^\d]*(\d+)\s*day/i);
+
+  return {
+    label: "Fully Paid",
+    cls: "paid",
+    detail: lateMatch
+      ? `Delayed — ${lateMatch[1]} Days`
+      : ""
+  };
+}
 
       if (late > 0) {
         return {
