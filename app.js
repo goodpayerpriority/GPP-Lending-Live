@@ -6250,22 +6250,33 @@ async function viewCustomerMyAccount(userId) {
         row.loan_end_date || row.due_date;
       const late = isActiveLoan(row) ? daysLate(due) : 0;
 
-      if (
+      
+if (
   payment === "paid" ||
   loan === "paid" ||
   /fully paid|paid/i.test(status)
 ) {
   const savedDueStatus = String(row.due_status || "");
-  const lateMatch = savedDueStatus.match(/(?:paid late|delayed)[^\d]*(\d+)\s*day/i);
+
+  const lateMatch = savedDueStatus.match(
+    /(?:paid late|delayed)[^\d]*(\d+)\s*day/i
+  );
+
+  const advanceMatch = savedDueStatus.match(
+    /(?:paid early|advance)[^\d]*(\d+)\s*day/i
+  );
 
   return {
     label: "Fully Paid",
     cls: "paid",
     detail: lateMatch
       ? `Delayed — ${lateMatch[1]} Days`
-      : ""
+      : advanceMatch
+        ? `Advance — ${advanceMatch[1]} Days`
+        : ""
   };
 }
+
 
       if (late > 0) {
         return {
