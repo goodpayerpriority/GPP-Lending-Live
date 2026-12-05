@@ -6297,8 +6297,12 @@ if (
       }
 
       if (/approved/i.test(status) || loan === "active") {
-        return { label: "Approved", cls: "approved", detail: "" };
-      }
+  return {
+    label: "Approved",
+    cls: "approved",
+    detail: "Active Now"
+  };
+}
 
       if (/documents required/i.test(status)) {
         return {
@@ -6448,7 +6452,8 @@ if (
       st.detail.startsWith("Delayed") ? "#b91c1c" :
       st.detail.startsWith("Advance") ? "#ca8a04" :
       st.detail === "On Time" ? "#9333ea" :
-      "#1d4ed8"
+st.detail === "Active Now" ? "#15803d" :
+"#1d4ed8"
     };">${esc(st.detail)}</div>`
   : ""}
               </td>
