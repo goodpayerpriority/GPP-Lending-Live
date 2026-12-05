@@ -125,21 +125,93 @@ function installMarkup() {
     return loan === "active" && payment !== "paid";
   }
 
-  function rowStatus(row) {
-    const payment = String(row.payment_status || "").toLowerCase();
-    const loan = String(row.loan_status || "").toLowerCase();
-    const status = String(row.status || "Pending Review");
-    const due = row.official_due_date || row.loan_end_date || row.due_date;
-    const late = isActiveLoan(row) ? daysLate(due) : 0;
+  
+function rowStatus(row) {
+  const payment = String(row.payment_status || "").toLowerCase();
+  const loan = String(row.loan_status || "").toLowerCase();
+  const status = String(row.status || "Pending Review");
+  const savedDueStatus = String(row.due_status || "");
+  const due = row.official_due_date || row.loan_end_date || row.due_date;
+  const late = isActiveLoan(row) ? daysLate(due) : 0;
 
-    if (payment === "paid" || loan === "paid" || /fully paid|paid/i.test(status)) return { label: "Fully Paid", cls: "paid", detail: "" };
-    if (late > 0) return { label: "Delayed", cls: "delayed", detail: `${late} day(s) overdue` };
-    if (payment === "partial" || Number(row.amount_paid || 0) > 0) return { label: "Partial Payment", cls: "partial", detail: "" };
-    if (/declined/i.test(status)) return { label: "Declined", cls: "declined", detail: "" };
-    if (/approved/i.test(status) || loan === "active") return { label: "Approved", cls: "approved", detail: "" };
-    if (/documents required/i.test(status)) return { label: "More Documents Required", cls: "pending", detail: "" };
-    return { label: status, cls: "pending", detail: "" };
+  if (
+    payment === "paid" ||
+    loan === "paid" ||
+    /fully paid|paid/i.test(status)
+  ) {
+    const lateMatch = savedDueStatus.match(
+      /(?:paid late|delayed)[^\d]*(\d+)\s*day/i
+    );
+
+    const advanceMatch = savedDueStatus.match(
+      /(?:paid early|advance)[^\d]*(\d+)\s*day/i
+    );
+
+    if (lateMatch) {
+      const days = Number(lateMatch[1]);
+      return {
+        label: "Fully Paid",
+        cls: "paid",
+        detail: `Delayed — ${days} ${days === 1 ? "Day" : "Days"}`,
+        detailColor: "#b91c1c"
+      };
+    }
+
+    if (advanceMatch) {
+      const days = Number(advanceMatch[1]);
+      return {
+        label: "Fully Paid",
+        cls: "paid",
+        detail: `Advance — ${days} ${days === 1 ? "Day" : "Days"}`,
+        detailColor: "#ca8a04"
+      };
+    }
+
+    if (/paid on time|on time/i.test(savedDueStatus)) {
+      return {
+        label: "Fully Paid",
+        cls: "paid",
+        detail: "On Time",
+        detailColor: "#9333ea"
+      };
+    }
+
+    return { label: "Fully Paid", cls: "paid", detail: "" };
   }
+
+  if (late > 0) {
+    return {
+      label: "Delayed",
+      cls: "delayed",
+      detail: `${late} day(s) overdue`,
+      detailColor: "#b91c1c"
+    };
+  }
+
+  if (payment === "partial" || Number(row.amount_paid || 0) > 0) {
+    return { label: "Partial Payment", cls: "partial", detail: "" };
+  }
+
+  if (/declined/i.test(status)) {
+    return { label: "Declined", cls: "declined", detail: "" };
+  }
+
+  if (/approved/i.test(status) || loan === "active") {
+    return {
+      label: "Approved",
+      cls: "approved",
+      detail: "Active Now",
+      detailColor: "#15803d"
+    };
+  }
+
+  if (/documents required/i.test(status)) {
+    return { label: "More Documents Required", cls: "pending", detail: "" };
+  }
+
+  return { label: status, cls: "pending", detail: "" };
+}
+
 
   function renderRows(rows) {
     const eligible = rows.filter(row => {
@@ -198,8 +270,19 @@ $("gppcdTotal").textContent = String(availedLoans);
         const st = rowStatus(row);
         const amount = row.requested_amount ?? row.loan_amount ?? row.amount ?? 0;
         const paidAt = row.payment_date || row.paid_at || row.date_paid;
-        return `<tr><td>${i + 1}</td><td>${esc(dateLabel(row.created_at || row.application_date))}</td><td>${esc(money(amount))}</td><td>${esc(dateLabel(row.official_due_date || row.loan_end_date || row.due_date))}</td><td>${esc(dateLabel(paidAt))}</td><td><span class="gppcd-badge ${st.cls}">${esc(st.label)}</span>${st.detail ? `<small class="gppcd-late">${esc(st.detail)}</small>` : ""}</td></tr>`;
-      }).join("");
+        
+return `<tr>
+  <td>${i + 1}</td>
+  <td>${esc(dateLabel(row.created_at || row.application_date))}</td>
+  <td>${esc(money(amount))}</td>
+  <td>${esc(dateLabel(row.official_due_date || row.loan_end_date || row.due_date))}</td>
+  <td>${esc(dateLabel(paidAt))}</td>
+  <td>
+    <span class="gppcd-badge ${st.cls}">${esc(st.label)}</span>
+    ${st.detail ? `<small style="display:block;margin-top:5px;font-weight:700;color:${st.detailColor || "#64748b"};">${esc(st.detail)}</small>` : ""}
+  </td>
+</tr>`;
+
     }
     $("gppcdUpdated").textContent = `Last updated: ${new Date().toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}`;
   }
