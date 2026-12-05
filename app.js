@@ -2709,6 +2709,15 @@ function showAdminTab(panelId) {
     loadCustomerAccounts();
   }
 
+  
+if (panelId === "financialStatementsPanel") {
+  document
+    .getElementById("financialStatementsTabButton")
+    ?.classList.add("active-admin-tab");
+
+  window.GPPFinancialStatements?.init();
+}
+  
 }
 
 /* =========================================
