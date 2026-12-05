@@ -1,3 +1,4 @@
+
 /* =========================================
    GPP LENDING - FINANCIAL STATEMENTS
    Separate Admin-only module
@@ -13,21 +14,29 @@
     async init() {
       if (this.initialized) return;
 
-      const { data: isAdmin, error } =
-        await sb.rpc("is_admin");
+      try {
+        const { data: isAdmin, error } =
+          await sb.rpc("is_admin");
 
-      if (error || isAdmin !== true) {
-        console.error(
-          "Financial Statements: Admin access required."
+        if (error || isAdmin !== true) {
+          console.error(
+            "Financial Statements: Admin access required."
+          );
+          return;
+        }
+
+        this.initialized = true;
+
+        console.log(
+          "GPP Financial Statements module initialized."
         );
-        return;
+
+      } catch (error) {
+        console.error(
+          "Financial Statements initialization failed:",
+          error
+        );
       }
-
-      this.initialized = true;
-
-      console.log(
-        "GPP Financial Statements module initialized."
-      );
     }
   };
 })();
