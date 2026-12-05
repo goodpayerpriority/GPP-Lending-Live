@@ -10,33 +10,245 @@
 
   window.GPPFinancialStatements = {
     initialized: false,
+    loading: false,
 
     async init() {
-      if (this.initialized) return;
+      if (this.initialized || this.loading) return;
+
+      this.loading = true;
+
+      const container = document.getElementById(
+        "financialStatementsContent"
+      );
+
+      if (!container) {
+        this.loading = false;
+        return;
+      }
+
+      container.innerHTML = "<p>Verifying admin access...</p>";
 
       try {
-        const { data: isAdmin, error } =
+        const { data: isAdmin, error: adminError } =
           await sb.rpc("is_admin");
 
-        if (error || isAdmin !== true) {
-          console.error(
-            "Financial Statements: Admin access required."
-          );
+        if (adminError || isAdmin !== true) {
+          container.innerHTML =
+            "<p>Admin access required.</p>";
           return;
         }
 
         this.initialized = true;
 
-        console.log(
-          "GPP Financial Statements module initialized."
-        );
+        container.innerHTML =
+          "<p>Loading financial statements...</p>";
+
+        await this.loadMonthlySummary();
 
       } catch (error) {
         console.error(
           "Financial Statements initialization failed:",
           error
         );
+
+        container.innerHTML =
+          "<p>Unable to load financial statements.</p>";
+
+      } finally {
+        this.loading = false;
       }
+    },
+
+    async loadMonthlySummary() {
+      const container = document.getElementById(
+        "financialStatementsContent"
+      );
+
+      if (!container) return;
+
+      const { data, error } = await sb
+        .from("applications")
+        .select(
+          "requested_amount, amount_paid, remaining_balance, payment_status, loan_status, paid_at, payment_date"
+        )
+        .ilike("payment_status", "paid")
+        .ilike("loan_status", "completed");
+        
+
+      if (error) {
+        console.error(
+          "Financial Statements query failed:",
+          error
+        );
+
+        container.innerHTML =
+          "<p>Unable to retrieve financial data. Please check database permissions.</p>";
+
+        return;
+      }
+
+      const monthly = {};
+
+      (data || [])
+  .filter((loan) => Number(loan.remaining_balance ?? 0) <= 0)
+  .forEach((loan) => {
+        const dateValue = loan.paid_at || loan.payment_date;
+
+        if (!dateValue) return;
+
+        const date = new Date(dateValue);
+
+        if (Number.isNaN(date.getTime())) return;
+
+        const monthKey = new Intl.DateTimeFormat(
+          "en-CA",
+          {
+            timeZone: "Asia/Manila",
+            year: "numeric",
+            month: "2-digit"
+          }
+        ).format(date);
+
+        if (!monthly[monthKey]) {
+          monthly[monthKey] = {
+            income: 0,
+            completedLoans: 0
+          };
+        }
+
+        const income = Math.max(
+          Number(loan.amount_paid || 0) -
+          Number(loan.requested_amount || 0),
+          0
+        );
+
+        monthly[monthKey].income += income;
+        monthly[monthKey].completedLoans += 1;
+      });
+
+      this.monthlyData = monthly;
+
+      this.renderMonthlySummary();
+    },
+
+    renderMonthlySummary() {
+      const container = document.getElementById(
+        "financialStatementsContent"
+      );
+
+      if (!container) return;
+
+      const entries = Object.entries(
+  this.monthlyData || {}
+).sort((a, b) => a[0].localeCompare(b[0]));
+
+const availableYears = [
+  ...new Set(entries.map(([month]) => month.slice(0, 4)))
+].sort();
+
+const selectedYear = this.selectedYear || "all";
+
+const filteredEntries = selectedYear === "all"
+  ? entries
+  : entries.filter(([month]) => month.startsWith(selectedYear));
+
+      if (!filteredEntries.length) {
+        container.innerHTML =
+          "<p>No completed loan records found.</p>";
+        return;
+      }
+
+      const totalIncome = filteredEntries.reduce(
+  (sum, item) => sum + item[1].income,
+  0
+);
+
+const totalLoans = filteredEntries.reduce(
+  (sum, item) => sum + item[1].completedLoans,
+  0
+);
+
+const highestMonth = filteredEntries.reduce(
+  (highest, current) =>
+    current[1].income > highest[1].income
+      ? current
+      : highest
+);
+
+      const formatPeso = (amount) =>
+        "₱" + amount.toLocaleString("en-PH", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+
+      container.innerHTML = `
+      <div class="financial-filter">
+  <label for="financialYearFilter">Select Year:</label>
+  <select
+    id="financialYearFilter"
+    onchange="window.GPPFinancialStatements.selectedYear = this.value; window.GPPFinancialStatements.renderMonthlySummary();"
+  >
+    <option value="all" ${selectedYear === "all" ? "selected" : ""}>
+      All Years
+    </option>
+
+    ${availableYears.map(year => `
+      <option value="${year}" ${selectedYear === year ? "selected" : ""}>
+        ${year}
+      </option>
+    `).join("")}
+  </select>
+</div>
+        <div class="financial-summary-cards">
+          <div class="financial-summary-card">
+            <h3>Total Income</h3>
+            <p>${formatPeso(totalIncome)}</p>
+          </div>
+
+          <div class="financial-summary-card">
+            <h3>Completed Loans</h3>
+            <p>${totalLoans}</p>
+          </div>
+
+          <div class="financial-summary-card">
+            <h3>Highest Income Month</h3>
+            <p>${highestMonth[0]}</p>
+            <small>${formatPeso(highestMonth[1].income)}</small>
+          </div>
+        </div>
+
+        <h3>Monthly Financial Summary</h3>
+
+        <div class="financial-table-wrapper">
+          <table class="financial-statements-table">
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th>Total Income</th>
+                <th>Completed Loans</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${filteredEntries.map(([month, values]) => `
+                <tr>
+                  <td>${month}</td>
+                  <td>${formatPeso(values.income)}</td>
+                  <td>${values.completedLoans}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+
+            <tfoot>
+              <tr>
+                <th>TOTAL</th>
+                <th>${formatPeso(totalIncome)}</th>
+                <th>${totalLoans}</th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      `;
     }
   };
 })();
