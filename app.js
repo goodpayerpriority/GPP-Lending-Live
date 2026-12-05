@@ -2212,7 +2212,19 @@ async function render() {
   }
 
   <br><br>
+  
+  <button
+    type="button"
+    onclick="editApplicationName(
+      '${escapeJsString(application.id)}',
+      '${escapeJsString(application.full_name || "")}'
+    )"
+  >
+    Edit Name
+  </button>
 
+  <br><br>
+  
   <button
     type="button"
     class="deactivate-button"
@@ -2651,6 +2663,45 @@ async function deleteApplication(id) {
   await render();
 
 }
+
+
+async function editApplicationName(id, currentName) {
+  const newName = prompt(
+    "Enter the updated applicant name:",
+    currentName || ""
+  );
+
+  if (newName === null) return;
+
+  const cleanName = newName.trim();
+
+  if (!cleanName) {
+    alert("Name cannot be empty.");
+    return;
+  }
+
+  if (cleanName === currentName) {
+    return;
+  }
+
+  const { error } = await sb
+    .from("applications")
+    .update({
+      full_name: cleanName
+    })
+    .eq("id", id);
+
+  if (error) {
+    console.error("Edit application name error:", error);
+    alert("Unable to update applicant name: " + error.message);
+    return;
+  }
+
+  alert("Applicant name updated successfully.");
+
+  await render();
+}
+
 
 /* =========================================
    ADMIN TAB SWITCHER
