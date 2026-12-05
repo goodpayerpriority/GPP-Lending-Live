@@ -14,7 +14,7 @@
       if (this.initialized) return;
 
       const { data: isAdmin, error } =
-        await window.sb.rpc("is_admin");
+        await sb.rpc("is_admin");
 
       if (error || isAdmin !== true) {
         console.error(
