@@ -6729,3 +6729,58 @@ async function saveCustomerAccount(userId) {
   }
 }
 
+
+/* =========================================
+   GPP LENDING - DELETE CUSTOMER ACCOUNT
+   Separate handler; preserves existing features
+========================================= */
+
+async function confirmDeleteCustomerAccount(userId, fullName, email) {
+  if (!userId) {
+    alert("Customer account ID is missing.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "PERMANENT ACCOUNT DELETION\n\n" +
+    "Customer: " + fullName + "\n" +
+    "Email: " + email + "\n\n" +
+    "This will permanently delete the customer's login " +
+    "and customer profile.\n\n" +
+    "Loan applications, payment records, receipts, and " +
+    "stored documents will be preserved.\n\n" +
+    "Are you sure you want to continue?"
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const { data, error } = await sb.functions.invoke(
+      "delete-customer-account",
+      {
+        body: {
+          user_id: userId
+        }
+      }
+    );
+
+    if (error) {
+      console.error("Delete customer error:", error);
+      alert("Unable to delete customer account. Please check the console.");
+      return;
+    }
+
+    if (!data || data.success !== true) {
+      alert(data?.error || "Customer account deletion failed.");
+      return;
+    }
+
+    alert("Customer login and profile deleted successfully.");
+
+    await loadCustomerAccounts();
+
+  } catch (error) {
+    console.error("Delete customer request failed:", error);
+    alert("An unexpected error occurred. Please try again.");
+  }
+}
