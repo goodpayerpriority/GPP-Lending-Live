@@ -6270,9 +6270,9 @@ if (
     label: "Fully Paid",
     cls: "paid",
     detail: lateMatch
-  ? `Delayed — ${lateMatch[1]} Days`
+  ? `Delayed — ${lateMatch[1]} ${Number(lateMatch[1]) === 1 ? "Day" : "Days"}`
   : advanceMatch
-    ? `Advance — ${advanceMatch[1]} Days`
+    ? `Advance — ${advanceMatch[1]} ${Number(advanceMatch[1]) === 1 ? "Day" : "Days"}`
     : /paid on time/i.test(savedDueStatus)
       ? "On Time"
       : ""
