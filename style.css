@@ -3056,3 +3056,202 @@ header nav button.nav-active {
 html.session-pending body {
   visibility: hidden;
 }
+
+
+/* =========================================
+   GPP LENDING - FINANCIAL STATEMENTS DESIGN
+   Design only - preserves existing functions
+========================================= */
+
+#financialStatementsPanel .section-card {
+  padding: 28px;
+  border-radius: 18px;
+  background: #ffffff;
+}
+
+#financialStatementsPanel h2 {
+  color: #102b50;
+  font-size: 27px;
+  font-weight: 750;
+  margin-bottom: 8px;
+}
+
+#financialStatementsPanel h3 {
+  color: #18365f;
+  font-size: 19px;
+  font-weight: 700;
+  margin: 28px 0 16px;
+}
+
+/* Year filter */
+
+#financialStatementsPanel .financial-filter {
+  margin: 25px 0;
+  padding: 18px;
+  background: #f5f8fd;
+  border: 1px solid #e1eaf5;
+  border-radius: 14px;
+}
+
+#financialStatementsPanel .financial-filter label {
+  display: block;
+  color: #344b6b;
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+
+#financialStatementsPanel .financial-filter select {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid #d5e0ef;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #17365f;
+  font-size: 15px;
+  outline: none;
+}
+
+/* Summary cards */
+
+#financialStatementsPanel .financial-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 22px 0 30px;
+}
+
+#financialStatementsPanel .financial-summary-card {
+  position: relative;
+  overflow: hidden;
+  padding: 23px;
+  border: 1px solid #e1eaf5;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #ffffff, #f4f8ff);
+  box-shadow: 0 5px 18px rgba(22, 55, 95, 0.06);
+}
+
+#financialStatementsPanel .financial-summary-card:nth-child(2) {
+  background: linear-gradient(145deg, #ffffff, #effaf4);
+}
+
+#financialStatementsPanel .financial-summary-card:nth-child(3) {
+  background: linear-gradient(145deg, #ffffff, #fff8eb);
+}
+
+#financialStatementsPanel .financial-summary-card h3 {
+  margin: 0 0 14px;
+  color: #526783;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+#financialStatementsPanel .financial-summary-card p {
+  margin: 0;
+  color: #174a91;
+  font-size: clamp(21px, 2.5vw, 29px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+#financialStatementsPanel .financial-summary-card:nth-child(2) p {
+  color: #16834b;
+}
+
+#financialStatementsPanel .financial-summary-card:nth-child(3) p {
+  color: #a66b12;
+  font-size: 21px;
+}
+
+#financialStatementsPanel .financial-summary-card small {
+  display: block;
+  margin-top: 8px;
+  color: #8b641e;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Graph container */
+
+#financialStatementsPanel .financial-chart-wrapper {
+  position: relative;
+  width: 100%;
+  height: 390px !important;
+  padding: 22px;
+  margin: 18px 0 32px;
+  border: 1px solid #e2eaf4;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff, #f8faff);
+  box-shadow: 0 6px 22px rgba(22, 55, 95, 0.06);
+}
+
+/* Monthly table */
+
+#financialStatementsPanel .financial-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 16px;
+  border: 1px solid #e1eaf5;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+#financialStatementsPanel .financial-statements-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+}
+
+#financialStatementsPanel .financial-statements-table th,
+#financialStatementsPanel .financial-statements-table td {
+  padding: 15px 18px;
+  text-align: left;
+  border-bottom: 1px solid #edf1f6;
+}
+
+#financialStatementsPanel .financial-statements-table thead th {
+  background: #eff4fb;
+  color: #25466f;
+  font-size: 13px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+#financialStatementsPanel .financial-statements-table tbody td {
+  color: #354b67;
+  font-size: 14px;
+}
+
+#financialStatementsPanel .financial-statements-table tbody tr:hover {
+  background: #f5f8fd;
+}
+
+#financialStatementsPanel .financial-statements-table tfoot th {
+  background: #f0f5fc;
+  color: #174a91;
+  font-weight: 800;
+}
+
+/* Mobile layout */
+
+@media (max-width: 768px) {
+  #financialStatementsPanel .section-card {
+    padding: 17px;
+  }
+
+  #financialStatementsPanel .financial-summary-cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  #financialStatementsPanel .financial-summary-card {
+    padding: 19px;
+  }
+
+  #financialStatementsPanel .financial-chart-wrapper {
+    height: 320px !important;
+    padding: 12px;
+  }
+}
