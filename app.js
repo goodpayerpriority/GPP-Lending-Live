@@ -5835,6 +5835,18 @@ function filterCustomerAccounts() {
   Edit
 </button>
 
+<button
+  type="button"
+  class="delete-customer-btn"
+  onclick="confirmDeleteCustomerAccount(
+    '${escapeJsString(customer.user_id || "")}',
+    '${escapeJsString(customer.full_name || "")}',
+    '${escapeJsString(customer.email || "")}'
+  )"
+>
+  Delete
+</button>
+
       </td>
     </tr>
   `).join("");
