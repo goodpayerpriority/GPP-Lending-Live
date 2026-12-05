@@ -282,8 +282,9 @@ return `<tr>
     ${st.detail ? `<small style="display:block;margin-top:5px;font-weight:700;color:${st.detailColor || "#64748b"};">${esc(st.detail)}</small>` : ""}
   </td>
 </tr>`;
-
+      }).join("");
     }
+
     $("gppcdUpdated").textContent = `Last updated: ${new Date().toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}`;
   }
 
