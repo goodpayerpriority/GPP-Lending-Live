@@ -11,6 +11,9 @@
   window.GPPFinancialStatements = {
     initialized: false,
     loading: false,
+    monthlyData: {},
+    monthlyChart: null,
+    selectedYear: "all",
 
     async init() {
       if (this.initialized || this.loading) return;
@@ -73,7 +76,6 @@
         )
         .ilike("payment_status", "paid")
         .ilike("loan_status", "completed");
-        
 
       if (error) {
         console.error(
@@ -90,41 +92,45 @@
       const monthly = {};
 
       (data || [])
-  .filter((loan) => Number(loan.remaining_balance ?? 0) <= 0)
-  .forEach((loan) => {
-        const dateValue = loan.paid_at || loan.payment_date;
+        .filter(
+          (loan) =>
+            Number(loan.remaining_balance ?? 0) <= 0
+        )
+        .forEach((loan) => {
+          const dateValue =
+            loan.paid_at || loan.payment_date;
 
-        if (!dateValue) return;
+          if (!dateValue) return;
 
-        const date = new Date(dateValue);
+          const date = new Date(dateValue);
 
-        if (Number.isNaN(date.getTime())) return;
+          if (Number.isNaN(date.getTime())) return;
 
-        const monthKey = new Intl.DateTimeFormat(
-          "en-CA",
-          {
-            timeZone: "Asia/Manila",
-            year: "numeric",
-            month: "2-digit"
+          const monthKey = new Intl.DateTimeFormat(
+            "en-CA",
+            {
+              timeZone: "Asia/Manila",
+              year: "numeric",
+              month: "2-digit"
+            }
+          ).format(date);
+
+          if (!monthly[monthKey]) {
+            monthly[monthKey] = {
+              income: 0,
+              completedLoans: 0
+            };
           }
-        ).format(date);
 
-        if (!monthly[monthKey]) {
-          monthly[monthKey] = {
-            income: 0,
-            completedLoans: 0
-          };
-        }
+          const income = Math.max(
+            Number(loan.amount_paid || 0) -
+            Number(loan.requested_amount || 0),
+            0
+          );
 
-        const income = Math.max(
-          Number(loan.amount_paid || 0) -
-          Number(loan.requested_amount || 0),
-          0
-        );
-
-        monthly[monthKey].income += income;
-        monthly[monthKey].completedLoans += 1;
-      });
+          monthly[monthKey].income += income;
+          monthly[monthKey].completedLoans += 1;
+        });
 
       this.monthlyData = monthly;
 
@@ -139,41 +145,51 @@
       if (!container) return;
 
       const entries = Object.entries(
-  this.monthlyData || {}
-).sort((a, b) => a[0].localeCompare(b[0]));
+        this.monthlyData || {}
+      ).sort((a, b) => a[0].localeCompare(b[0]));
 
-const availableYears = [
-  ...new Set(entries.map(([month]) => month.slice(0, 4)))
-].sort();
+      const availableYears = [
+        ...new Set(
+          entries.map(([month]) => month.slice(0, 4))
+        )
+      ].sort();
 
-const selectedYear = this.selectedYear || "all";
+      const selectedYear = this.selectedYear || "all";
 
-const filteredEntries = selectedYear === "all"
-  ? entries
-  : entries.filter(([month]) => month.startsWith(selectedYear));
+      const filteredEntries = selectedYear === "all"
+        ? entries
+        : entries.filter(([month]) =>
+            month.startsWith(selectedYear)
+          );
 
       if (!filteredEntries.length) {
+        if (this.monthlyChart) {
+          this.monthlyChart.destroy();
+          this.monthlyChart = null;
+        }
+
         container.innerHTML =
           "<p>No completed loan records found.</p>";
+
         return;
       }
 
       const totalIncome = filteredEntries.reduce(
-  (sum, item) => sum + item[1].income,
-  0
-);
+        (sum, item) => sum + item[1].income,
+        0
+      );
 
-const totalLoans = filteredEntries.reduce(
-  (sum, item) => sum + item[1].completedLoans,
-  0
-);
+      const totalLoans = filteredEntries.reduce(
+        (sum, item) => sum + item[1].completedLoans,
+        0
+      );
 
-const highestMonth = filteredEntries.reduce(
-  (highest, current) =>
-    current[1].income > highest[1].income
-      ? current
-      : highest
-);
+      const highestMonth = filteredEntries.reduce(
+        (highest, current) =>
+          current[1].income > highest[1].income
+            ? current
+            : highest
+      );
 
       const formatPeso = (amount) =>
         "₱" + amount.toLocaleString("en-PH", {
@@ -182,23 +198,32 @@ const highestMonth = filteredEntries.reduce(
         });
 
       container.innerHTML = `
-      <div class="financial-filter">
-  <label for="financialYearFilter">Select Year:</label>
-  <select
-    id="financialYearFilter"
-    onchange="window.GPPFinancialStatements.selectedYear = this.value; window.GPPFinancialStatements.renderMonthlySummary();"
-  >
-    <option value="all" ${selectedYear === "all" ? "selected" : ""}>
-      All Years
-    </option>
+        <div class="financial-filter">
+          <label for="financialYearFilter">
+            Select Year:
+          </label>
 
-    ${availableYears.map(year => `
-      <option value="${year}" ${selectedYear === year ? "selected" : ""}>
-        ${year}
-      </option>
-    `).join("")}
-  </select>
-</div>
+          <select
+            id="financialYearFilter"
+            onchange="
+              window.GPPFinancialStatements.selectedYear = this.value;
+              window.GPPFinancialStatements.renderMonthlySummary();
+            "
+          >
+            <option value="all"
+              ${selectedYear === "all" ? "selected" : ""}>
+              All Years
+            </option>
+
+            ${availableYears.map(year => `
+              <option value="${year}"
+                ${selectedYear === year ? "selected" : ""}>
+                ${year}
+              </option>
+            `).join("")}
+          </select>
+        </div>
+
         <div class="financial-summary-cards">
           <div class="financial-summary-card">
             <h3>Total Income</h3>
@@ -213,8 +238,17 @@ const highestMonth = filteredEntries.reduce(
           <div class="financial-summary-card">
             <h3>Highest Income Month</h3>
             <p>${highestMonth[0]}</p>
-            <small>${formatPeso(highestMonth[1].income)}</small>
+            <small>
+              ${formatPeso(highestMonth[1].income)}
+            </small>
           </div>
+        </div>
+
+        <h3>Monthly Income and Completed Loans</h3>
+
+        <div class="financial-chart-wrapper"
+             style="position:relative; width:100%; height:350px;">
+          <canvas id="financialMonthlyChart"></canvas>
         </div>
 
         <h3>Monthly Financial Summary</h3>
@@ -249,6 +283,119 @@ const highestMonth = filteredEntries.reduce(
           </table>
         </div>
       `;
+
+      const canvas = document.getElementById(
+        "financialMonthlyChart"
+      );
+
+      if (!canvas || typeof Chart === "undefined") {
+        console.error(
+          "Chart.js is not available. Check the Chart.js script in index.html."
+        );
+        return;
+      }
+
+      if (this.monthlyChart) {
+        this.monthlyChart.destroy();
+        this.monthlyChart = null;
+      }
+
+      this.monthlyChart = new Chart(canvas, {
+        type: "line",
+
+        data: {
+          labels: filteredEntries.map(
+            ([month]) => month
+          ),
+
+          datasets: [
+            {
+              label: "Total Income (₱)",
+
+              data: filteredEntries.map(
+                ([, values]) => values.income
+              ),
+
+              yAxisID: "y",
+              borderColor: "#2563eb",
+              backgroundColor: "rgba(37, 99, 235, 0.12)",
+              borderWidth: 3,
+              pointRadius: 4,
+              tension: 0.3,
+              fill: false
+            },
+
+            {
+              label: "Completed Loans",
+
+              data: filteredEntries.map(
+                ([, values]) => values.completedLoans
+              ),
+
+              yAxisID: "y1",
+              borderColor: "#16a34a",
+              backgroundColor: "rgba(22, 163, 74, 0.12)",
+              borderWidth: 3,
+              pointRadius: 4,
+              tension: 0.3,
+              fill: false
+            }
+          ]
+        },
+
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+
+          interaction: {
+            mode: "index",
+            intersect: false
+          },
+
+          plugins: {
+            legend: {
+              position: "top"
+            }
+          },
+
+          scales: {
+            y: {
+              type: "linear",
+              position: "left",
+              beginAtZero: true,
+
+              title: {
+                display: true,
+                text: "Total Income (₱)"
+              },
+
+              ticks: {
+                callback: (value) =>
+                  "₱" + Number(value).toLocaleString("en-PH")
+              }
+            },
+
+            y1: {
+              type: "linear",
+              position: "right",
+              beginAtZero: true,
+
+              grid: {
+                drawOnChartArea: false
+              },
+
+              title: {
+                display: true,
+                text: "Completed Loans"
+              },
+
+              ticks: {
+                precision: 0
+              }
+            }
+          }
+        }
+      });
     }
   };
 })();
