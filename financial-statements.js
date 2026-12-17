@@ -129,9 +129,13 @@ async loadMonthlySummary() {
         0
       );
 
-      const income = loan.is_scam
-        ? Math.max(normalIncome - 1000, 0)
-        : normalIncome;
+      const scamAdjustment = Number(
+  loan.requested_amount || 0
+);
+
+const income = loan.is_scam
+  ? Math.max(normalIncome - scamAdjustment, 0)
+  : normalIncome;
 
       monthly[monthKey].income += income;
 
