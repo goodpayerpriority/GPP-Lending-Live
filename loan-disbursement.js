@@ -1,6 +1,7 @@
 
 /* =========================================
    GPP LENDING - LOAN DISBURSEMENT
+   Automatic + Manual Recording
    Separate admin-only module
    Does not modify existing loan functions
 ========================================= */
@@ -94,6 +95,7 @@
       }
 
       const records = recorded || [];
+
       const recordedIds = new Set(
         records.map(item => String(item.application_id))
       );
@@ -103,37 +105,70 @@
       );
 
       const totalReleased = records.reduce(
-        (sum, item) => sum + Number(item.amount || 0), 0
+        (sum, item) => sum + Number(item.amount || 0),
+        0
       );
 
+      const automaticCount = records.filter(
+        item => item.notes ===
+          "Automatically recorded upon loan activation."
+      ).length;
+
+      const manualCount = records.length - automaticCount;
+
       const today = new Date().toLocaleDateString(
-        "en-CA", { timeZone: "Asia/Manila" }
+        "en-CA",
+        { timeZone: "Asia/Manila" }
       );
 
       container.innerHTML = `
         <div class="section-card">
+
           <h2>Loan Disbursement Management</h2>
-          <p>Record actual amounts released to borrowers.</p>
+
+          <p>
+            Track all loan amounts released to GPP Lending borrowers.
+          </p>
 
           <div class="financial-summary-cards">
+
             <div class="financial-summary-card">
-              <h3>Total Recorded Disbursements</h3>
+              <h3>Total Amount Released</h3>
               <p>${this.peso(totalReleased)}</p>
             </div>
 
             <div class="financial-summary-card">
-              <h3>Recorded Releases</h3>
+              <h3>Total Recorded Releases</h3>
               <p>${records.length}</p>
             </div>
+
+            <div class="financial-summary-card">
+              <h3>Automatic Records</h3>
+              <p>${automaticCount}</p>
+            </div>
+
+            <div class="financial-summary-card">
+              <h3>Manual / Other Records</h3>
+              <p>${manualCount}</p>
+            </div>
+
           </div>
 
-          <h3>Record Loan Release</h3>
+          <h3>Manual Disbursement Recording</h3>
+
+          <p>
+            Optional only. Newly activated loans are automatically recorded.
+            Use this form only for eligible loans that have no existing record.
+          </p>
 
           <form id="gppDisbursementForm">
+
             <label>
               Active Borrower
+
               <select name="application_id" required>
                 <option value="">Select borrower</option>
+
                 ${eligibleLoans.map(item => `
                   <option value="${this.escape(item.application_id)}">
                     ${this.escape(item.full_name)}
@@ -141,23 +176,36 @@
                     (${this.peso(item.requested_amount)})
                   </option>
                 `).join("")}
+
               </select>
             </label>
 
             <label>
               Actual Amount Released (PHP)
-              <input type="number" name="amount"
-                min="0.01" max="2000" step="0.01" required>
+
+              <input
+                type="number"
+                name="amount"
+                min="0.01"
+                step="0.01"
+                required
+              >
             </label>
 
             <label>
               Disbursement Date
-              <input type="date" name="disbursement_date"
-                value="${today}" required>
+
+              <input
+                type="date"
+                name="disbursement_date"
+                value="${today}"
+                required
+              >
             </label>
 
             <label>
               Payment Method
+
               <select name="payment_method" required>
                 <option value="">Select method</option>
                 <option>GCash</option>
@@ -169,27 +217,38 @@
 
             <label>
               Reference Number
-              <input type="text" name="reference_number"
-                maxlength="100">
+
+              <input
+                type="text"
+                name="reference_number"
+                maxlength="100"
+              >
             </label>
 
             <label>
               Notes
+
               <textarea name="notes" rows="2"></textarea>
             </label>
 
-            <button type="submit" class="primary"
-              ${eligibleLoans.length ? "" : "disabled"}>
-              Record Disbursement
+            <button
+              type="submit"
+              class="primary"
+              ${eligibleLoans.length ? "" : "disabled"}
+            >
+              Record Manual Disbursement
             </button>
 
             <p id="gppDisbursementMessage" role="status"></p>
+
           </form>
 
-          <h3>Disbursement Records</h3>
+          <h3>Disbursement History</h3>
 
           <div class="scroll">
+
             <table class="admin-table">
+
               <thead>
                 <tr>
                   <th>Date</th>
@@ -198,30 +257,60 @@
                   <th>Amount Released</th>
                   <th>Payment Method</th>
                   <th>Reference</th>
+                  <th>Record Source</th>
                 </tr>
               </thead>
+
               <tbody>
-                ${records.length ? records.map(item => `
+
+                ${records.length ? records.map(item => {
+
+                  const isAutomatic =
+                    item.notes ===
+                    "Automatically recorded upon loan activation.";
+
+                  return `
+                    <tr>
+                      <td>${this.escape(item.disbursement_date)}</td>
+
+                      <td>${this.escape(item.borrower_name)}</td>
+
+                      <td>${this.escape(item.application_id)}</td>
+
+                      <td>${this.peso(item.amount)}</td>
+
+                      <td>${this.escape(item.payment_method || "—")}</td>
+
+                      <td>${this.escape(item.reference_number || "—")}</td>
+
+                      <td>
+                        <span class="status-badge">
+                          ${isAutomatic ? "Automatic" : "Manual / Other"}
+                        </span>
+                      </td>
+                    </tr>
+                  `;
+
+                }).join("") : `
                   <tr>
-                    <td>${this.escape(item.disbursement_date)}</td>
-                    <td>${this.escape(item.borrower_name)}</td>
-                    <td>${this.escape(item.application_id)}</td>
-                    <td>${this.peso(item.amount)}</td>
-                    <td>${this.escape(item.payment_method)}</td>
-                    <td>${this.escape(item.reference_number)}</td>
-                  </tr>
-                `).join("") : `
-                  <tr>
-                    <td colspan="6">No disbursement records yet.</td>
+                    <td colspan="7">
+                      No disbursement records yet.
+                    </td>
                   </tr>
                 `}
+
               </tbody>
+
             </table>
+
           </div>
+
         </div>
       `;
 
-      const form = document.getElementById("gppDisbursementForm");
+      const form = document.getElementById(
+        "gppDisbursementForm"
+      );
 
       form.addEventListener("submit", async event => {
         event.preventDefault();
@@ -230,17 +319,24 @@
           "gppDisbursementMessage"
         );
 
+        const submitButton = form.querySelector(
+          'button[type="submit"]'
+        );
+
         const formData = new FormData(form);
+
         const applicationId = formData.get("application_id");
 
         const borrower = (applications || []).find(
-          item => String(item.application_id) === String(applicationId)
+          item =>
+            String(item.application_id) === String(applicationId)
         );
 
         const amount = Number(formData.get("amount"));
 
         if (!borrower || !Number.isFinite(amount) || amount <= 0) {
-          message.textContent = "Please select a valid borrower and amount.";
+          message.textContent =
+            "Please select a valid borrower and amount.";
           return;
         }
 
@@ -250,37 +346,60 @@
           return;
         }
 
-        if (!confirm(
-          `Confirm actual release of ${this.peso(amount)} to ${borrower.full_name}?`
-        )) return;
+        const confirmed = confirm(
+          `Confirm manual disbursement of ${this.peso(amount)} to ${borrower.full_name}?`
+        );
 
-        const { error } = await sb
-          .from("gpp_loan_disbursements")
-          .insert({
-            application_id: borrower.application_id,
-            borrower_name: borrower.full_name,
-            disbursement_date: formData.get("disbursement_date"),
-            amount,
-            payment_method: formData.get("payment_method"),
-            reference_number: formData.get("reference_number") || null,
-            notes: formData.get("notes") || null
-          });
+        if (!confirmed) return;
 
-        if (error) {
-          console.error(error);
+        submitButton.disabled = true;
+        message.textContent = "Saving manual disbursement...";
 
-          message.textContent = error.code === "23505"
-            ? "A disbursement is already recorded for this application."
-            : "Unable to save the disbursement. Please check the details.";
+        try {
 
-          return;
+          const { error } = await sb
+            .from("gpp_loan_disbursements")
+            .insert({
+              application_id: borrower.application_id,
+              borrower_name: borrower.full_name,
+              disbursement_date: formData.get("disbursement_date"),
+              amount,
+              payment_method: formData.get("payment_method"),
+              reference_number:
+                formData.get("reference_number") || null,
+              notes:
+                "MANUAL: " +
+                (formData.get("notes") || "Manually recorded.")
+            });
+
+          if (error) {
+            console.error(error);
+
+            message.textContent = error.code === "23505"
+              ? "A disbursement is already recorded for this application."
+              : "Unable to save the disbursement. Please check the details.";
+
+            return;
+          }
+
+          alert("Manual loan disbursement successfully recorded.");
+
+          await this.render();
+
+        } catch (error) {
+          console.error("Manual disbursement error:", error);
+          message.textContent =
+            error.message || "Unable to save the disbursement.";
+
+        } finally {
+          if (submitButton.isConnected) {
+            submitButton.disabled = false;
+          }
         }
-
-        alert("Loan disbursement successfully recorded.");
-        await this.render();
       });
     }
   };
 
   window.GPPLoanDisbursement = module;
+
 })();
