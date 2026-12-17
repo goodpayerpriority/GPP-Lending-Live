@@ -3158,7 +3158,7 @@ async function renderClients() {
       this.checked
     )"
   >
-  Scam (₱1,000 adjustment)
+  Scam (₱${Number(application.requested_amount || 0).toLocaleString("en-PH")} adjustment)
 </label>
 
                 ${
