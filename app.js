@@ -3149,6 +3149,7 @@ async function renderClients() {
   Deactivate
 </button>
 
+
 <label style="display:block; margin-top:8px;">
   <input
     type="checkbox"
@@ -3160,6 +3161,7 @@ async function renderClients() {
   >
   Scam (₱${Number(application.requested_amount || 0).toLocaleString("en-PH")} adjustment)
 </label>
+
 
                 ${
                   application.payment_status !== "Paid"
