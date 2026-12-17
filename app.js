@@ -2769,6 +2769,8 @@ if (panelId === "financialStatementsPanel") {
   window.GPPFinancialStatements?.init();
 
   window.GPPExpenseManagement?.init();
+
+  window.GPPLoanDisbursement?.init();
 }
   
 }
