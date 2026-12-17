@@ -62,91 +62,103 @@
       }
     },
 
-    
-async loadMonthlySummary() {
-  const container = document.getElementById(
-    "financialStatementsContent"
-  );
-
-  if (!container) return;
-
-  const { data, error } = await sb
-    .from("applications")
-    .select(
-      "requested_amount, amount_paid, remaining_balance, payment_status, loan_status, paid_at, payment_date, is_scam"
-    )
-    .ilike("payment_status", "paid")
-    .ilike("loan_status", "completed");
-
-  if (error) {
-    console.error(
-      "Financial Statements query failed:",
-      error
-    );
-
-    container.innerHTML =
-      "<p>Unable to retrieve financial data. Please check database permissions.</p>";
-
-    return;
-  }
-
-  const monthly = {};
-
-  (data || [])
-    .filter(
-      (loan) =>
-        Number(loan.remaining_balance ?? 0) <= 0
-    )
-    .forEach((loan) => {
-      const dateValue =
-        loan.paid_at || loan.payment_date;
-
-      if (!dateValue) return;
-
-      const date = new Date(dateValue);
-
-      if (Number.isNaN(date.getTime())) return;
-
-      const monthKey = new Intl.DateTimeFormat(
-        "en-CA",
-        {
-          timeZone: "Asia/Manila",
-          year: "numeric",
-          month: "2-digit"
-        }
-      ).format(date);
-
-      if (!monthly[monthKey]) {
-        monthly[monthKey] = {
-          income: 0,
-          completedLoans: 0
-        };
-      }
-
-      const normalIncome = Math.max(
-        Number(loan.amount_paid || 0) -
-        Number(loan.requested_amount || 0),
-        0
+    async loadMonthlySummary() {
+      const container = document.getElementById(
+        "financialStatementsContent"
       );
 
-     const scamAdjustment = 1000;
+      if (!container) return;
 
-const income = loan.is_scam
-  ? Math.max(normalIncome - scamAdjustment, 0)
-  : normalIncome;
+      const { data, error } = await sb
+        .from("applications")
+        .select(
+          "requested_amount, amount_paid, remaining_balance, payment_status, loan_status, paid_at, payment_date, loan_end_date, is_scam"
+        );
 
-      monthly[monthKey].income += income;
+      if (error) {
+        console.error(
+          "Financial Statements query failed:",
+          error
+        );
 
-      if (!loan.is_scam) {
-        monthly[monthKey].completedLoans += 1;
+        container.innerHTML =
+          "<p>Unable to retrieve financial data. Please check database permissions.</p>";
+
+        return;
       }
-    });
 
-  this.monthlyData = monthly;
+      const monthly = {};
 
-  this.renderMonthlySummary();
-},
+      (data || []).forEach((loan) => {
+        const isScam = loan.is_scam === true;
 
+        const isPaidCompleted =
+          String(loan.payment_status || "").toLowerCase() === "paid" &&
+          String(loan.loan_status || "").toLowerCase() === "completed" &&
+          Number(loan.remaining_balance ?? 0) <= 0;
+
+        // Include completed loans and Scam borrowers only.
+        if (!isScam && !isPaidCompleted) return;
+
+        const dateValue = isScam
+          ? (
+              loan.paid_at ||
+              loan.payment_date ||
+              loan.loan_end_date
+            )
+          : (
+              loan.paid_at ||
+              loan.payment_date
+            );
+
+        if (!dateValue) return;
+
+        const date = new Date(dateValue);
+
+        if (Number.isNaN(date.getTime())) return;
+
+        const monthKey = new Intl.DateTimeFormat(
+          "en-CA",
+          {
+            timeZone: "Asia/Manila",
+            year: "numeric",
+            month: "2-digit"
+          }
+        ).format(date);
+
+        if (!monthly[monthKey]) {
+          monthly[monthKey] = {
+            income: 0,
+            completedLoans: 0
+          };
+        }
+
+        if (isScam) {
+          // Deduct the exact requested amount.
+          const scamAdjustment = Number(
+            loan.requested_amount || 0
+          );
+
+          monthly[monthKey].income -= scamAdjustment;
+
+          // Scam borrowers are not counted as completed loans.
+          return;
+        }
+
+        const normalIncome = Math.max(
+          Number(loan.amount_paid || 0) -
+          Number(loan.requested_amount || 0),
+          0
+        );
+
+        monthly[monthKey].income += normalIncome;
+        monthly[monthKey].completedLoans += 1;
+      });
+
+      this.monthlyData = monthly;
+
+      this.renderMonthlySummary();
+    },
 
     renderMonthlySummary() {
       const container = document.getElementById(
