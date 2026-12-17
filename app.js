@@ -6853,21 +6853,51 @@ async function confirmDeleteCustomerAccount(userId, fullName, email) {
   }
 }
 
+
 async function toggleScamStatus(id, isScam) {
-  const { error } = await sb
-    .from("applications")
-    .update({ is_scam: isScam })
-    .eq("id", id);
+  const checkbox = document.querySelector(
+    `input[onchange*="${id}"]`
+  );
 
-  if (error) {
-    alert("Unable to update scam status: " + error.message);
+  try {
+    const { data, error } = await sb
+      .from("applications")
+      .update({ is_scam: isScam })
+      .eq("id", id)
+      .select("id, is_scam")
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error(
+        "No application record was updated. Please check your Supabase permissions."
+      );
+    }
+
+    if (data.is_scam !== isScam) {
+      throw new Error("Scam status was not saved correctly.");
+    }
+
     await renderClients();
-    return;
-  }
 
-  await renderClients();
+    if (
+      window.GPPFinancialStatements &&
+      typeof window.GPPFinancialStatements.loadMonthlySummary === "function"
+    ) {
+      await window.GPPFinancialStatements.loadMonthlySummary();
+    }
 
-  if (window.GPPFinancialStatements?.initialized) {
-    await window.GPPFinancialStatements.loadMonthlySummary();
+    console.log("Scam status successfully updated:", data);
+
+  } catch (error) {
+    console.error("Scam status update failed:", error);
+
+    alert(
+      "Unable to update Scam status:\n" +
+      (error.message || "Unknown error")
+    );
+
+    await renderClients();
   }
 }
