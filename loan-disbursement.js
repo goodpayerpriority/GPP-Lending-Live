@@ -1,0 +1,286 @@
+
+/* =========================================
+   GPP LENDING - LOAN DISBURSEMENT
+   Separate admin-only module
+   Does not modify existing loan functions
+========================================= */
+
+(function () {
+  "use strict";
+
+  const module = {
+    loading: false,
+
+    async init() {
+      if (this.loading) return;
+
+      this.loading = true;
+
+      const container = document.getElementById(
+        "loanDisbursementContent"
+      );
+
+      if (!container) {
+        this.loading = false;
+        return;
+      }
+
+      try {
+        const { data: isAdmin, error: adminError } =
+          await sb.rpc("is_admin");
+
+        if (adminError || isAdmin !== true) {
+          container.textContent = "Admin access required.";
+          return;
+        }
+
+        await this.render();
+
+      } catch (error) {
+        console.error("Disbursement initialization error:", error);
+        container.textContent = "Unable to load disbursements.";
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    peso(value) {
+      return "₱" + Number(value || 0).toLocaleString("en-PH", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    },
+
+    escape(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    },
+
+    async render() {
+      const container = document.getElementById(
+        "loanDisbursementContent"
+      );
+
+      if (!container) return;
+
+      container.innerHTML = "<p>Loading loan records...</p>";
+
+      const { data: applications, error: appError } = await sb
+        .from("applications")
+        .select("id, application_id, full_name, requested_amount, loan_status")
+        .eq("loan_status", "Active")
+        .order("application_id");
+
+      if (appError) {
+        console.error(appError);
+        container.textContent = "Unable to retrieve active loans.";
+        return;
+      }
+
+      const { data: recorded, error: recordError } = await sb
+        .from("gpp_loan_disbursements")
+        .select("*")
+        .order("disbursement_date", { ascending: false });
+
+      if (recordError) {
+        console.error(recordError);
+        container.textContent = "Unable to retrieve disbursement records.";
+        return;
+      }
+
+      const records = recorded || [];
+      const recordedIds = new Set(
+        records.map(item => String(item.application_id))
+      );
+
+      const eligibleLoans = (applications || []).filter(
+        item => !recordedIds.has(String(item.application_id))
+      );
+
+      const totalReleased = records.reduce(
+        (sum, item) => sum + Number(item.amount || 0), 0
+      );
+
+      const today = new Date().toLocaleDateString(
+        "en-CA", { timeZone: "Asia/Manila" }
+      );
+
+      container.innerHTML = `
+        <div class="section-card">
+          <h2>Loan Disbursement Management</h2>
+          <p>Record actual amounts released to borrowers.</p>
+
+          <div class="financial-summary-cards">
+            <div class="financial-summary-card">
+              <h3>Total Recorded Disbursements</h3>
+              <p>${this.peso(totalReleased)}</p>
+            </div>
+
+            <div class="financial-summary-card">
+              <h3>Recorded Releases</h3>
+              <p>${records.length}</p>
+            </div>
+          </div>
+
+          <h3>Record Loan Release</h3>
+
+          <form id="gppDisbursementForm">
+            <label>
+              Active Borrower
+              <select name="application_id" required>
+                <option value="">Select borrower</option>
+                ${eligibleLoans.map(item => `
+                  <option value="${this.escape(item.application_id)}">
+                    ${this.escape(item.full_name)}
+                    - ${this.escape(item.application_id)}
+                    (${this.peso(item.requested_amount)})
+                  </option>
+                `).join("")}
+              </select>
+            </label>
+
+            <label>
+              Actual Amount Released (PHP)
+              <input type="number" name="amount"
+                min="0.01" max="2000" step="0.01" required>
+            </label>
+
+            <label>
+              Disbursement Date
+              <input type="date" name="disbursement_date"
+                value="${today}" required>
+            </label>
+
+            <label>
+              Payment Method
+              <select name="payment_method" required>
+                <option value="">Select method</option>
+                <option>GCash</option>
+                <option>Bank Transfer</option>
+                <option>Cash</option>
+                <option>Other</option>
+              </select>
+            </label>
+
+            <label>
+              Reference Number
+              <input type="text" name="reference_number"
+                maxlength="100">
+            </label>
+
+            <label>
+              Notes
+              <textarea name="notes" rows="2"></textarea>
+            </label>
+
+            <button type="submit" class="primary"
+              ${eligibleLoans.length ? "" : "disabled"}>
+              Record Disbursement
+            </button>
+
+            <p id="gppDisbursementMessage" role="status"></p>
+          </form>
+
+          <h3>Disbursement Records</h3>
+
+          <div class="scroll">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Borrower</th>
+                  <th>Application ID</th>
+                  <th>Amount Released</th>
+                  <th>Payment Method</th>
+                  <th>Reference</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${records.length ? records.map(item => `
+                  <tr>
+                    <td>${this.escape(item.disbursement_date)}</td>
+                    <td>${this.escape(item.borrower_name)}</td>
+                    <td>${this.escape(item.application_id)}</td>
+                    <td>${this.peso(item.amount)}</td>
+                    <td>${this.escape(item.payment_method)}</td>
+                    <td>${this.escape(item.reference_number)}</td>
+                  </tr>
+                `).join("") : `
+                  <tr>
+                    <td colspan="6">No disbursement records yet.</td>
+                  </tr>
+                `}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      const form = document.getElementById("gppDisbursementForm");
+
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const message = document.getElementById(
+          "gppDisbursementMessage"
+        );
+
+        const formData = new FormData(form);
+        const applicationId = formData.get("application_id");
+
+        const borrower = (applications || []).find(
+          item => String(item.application_id) === String(applicationId)
+        );
+
+        const amount = Number(formData.get("amount"));
+
+        if (!borrower || !Number.isFinite(amount) || amount <= 0) {
+          message.textContent = "Please select a valid borrower and amount.";
+          return;
+        }
+
+        if (amount > Number(borrower.requested_amount || 0)) {
+          message.textContent =
+            "The released amount cannot exceed the requested loan amount.";
+          return;
+        }
+
+        if (!confirm(
+          `Confirm actual release of ${this.peso(amount)} to ${borrower.full_name}?`
+        )) return;
+
+        const { error } = await sb
+          .from("gpp_loan_disbursements")
+          .insert({
+            application_id: borrower.application_id,
+            borrower_name: borrower.full_name,
+            disbursement_date: formData.get("disbursement_date"),
+            amount,
+            payment_method: formData.get("payment_method"),
+            reference_number: formData.get("reference_number") || null,
+            notes: formData.get("notes") || null
+          });
+
+        if (error) {
+          console.error(error);
+
+          message.textContent = error.code === "23505"
+            ? "A disbursement is already recorded for this application."
+            : "Unable to save the disbursement. Please check the details.";
+
+          return;
+        }
+
+        alert("Loan disbursement successfully recorded.");
+        await this.render();
+      });
+    }
+  };
+
+  window.GPPLoanDisbursement = module;
+})();
