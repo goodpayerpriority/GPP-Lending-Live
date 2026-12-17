@@ -62,80 +62,89 @@
       }
     },
 
-    async loadMonthlySummary() {
-      const container = document.getElementById(
-        "financialStatementsContent"
-      );
+    
+async loadMonthlySummary() {
+  const container = document.getElementById(
+    "financialStatementsContent"
+  );
 
-      if (!container) return;
+  if (!container) return;
 
-      const { data, error } = await sb
-        .from("applications")
-        .select(
-          "requested_amount, amount_paid, remaining_balance, payment_status, loan_status, paid_at, payment_date"
-        )
-        .ilike("payment_status", "paid")
-        .ilike("loan_status", "completed");
+  const { data, error } = await sb
+    .from("applications")
+    .select(
+      "requested_amount, amount_paid, remaining_balance, payment_status, loan_status, paid_at, payment_date, is_scam"
+    )
+    .ilike("payment_status", "paid")
+    .ilike("loan_status", "completed");
 
-      if (error) {
-        console.error(
-          "Financial Statements query failed:",
-          error
-        );
+  if (error) {
+    console.error(
+      "Financial Statements query failed:",
+      error
+    );
 
-        container.innerHTML =
-          "<p>Unable to retrieve financial data. Please check database permissions.</p>";
+    container.innerHTML =
+      "<p>Unable to retrieve financial data. Please check database permissions.</p>";
 
-        return;
+    return;
+  }
+
+  const monthly = {};
+
+  (data || [])
+    .filter(
+      (loan) =>
+        Number(loan.remaining_balance ?? 0) <= 0
+    )
+    .forEach((loan) => {
+      const dateValue =
+        loan.paid_at || loan.payment_date;
+
+      if (!dateValue) return;
+
+      const date = new Date(dateValue);
+
+      if (Number.isNaN(date.getTime())) return;
+
+      const monthKey = new Intl.DateTimeFormat(
+        "en-CA",
+        {
+          timeZone: "Asia/Manila",
+          year: "numeric",
+          month: "2-digit"
+        }
+      ).format(date);
+
+      if (!monthly[monthKey]) {
+        monthly[monthKey] = {
+          income: 0,
+          completedLoans: 0
+        };
       }
 
-      const monthly = {};
+      const normalIncome = Math.max(
+        Number(loan.amount_paid || 0) -
+        Number(loan.requested_amount || 0),
+        0
+      );
 
-      (data || [])
-        .filter(
-          (loan) =>
-            Number(loan.remaining_balance ?? 0) <= 0
-        )
-        .forEach((loan) => {
-          const dateValue =
-            loan.paid_at || loan.payment_date;
+      const income = loan.is_scam
+        ? Math.max(normalIncome - 1000, 0)
+        : normalIncome;
 
-          if (!dateValue) return;
+      monthly[monthKey].income += income;
 
-          const date = new Date(dateValue);
+      if (!loan.is_scam) {
+        monthly[monthKey].completedLoans += 1;
+      }
+    });
 
-          if (Number.isNaN(date.getTime())) return;
+  this.monthlyData = monthly;
 
-          const monthKey = new Intl.DateTimeFormat(
-            "en-CA",
-            {
-              timeZone: "Asia/Manila",
-              year: "numeric",
-              month: "2-digit"
-            }
-          ).format(date);
+  this.renderMonthlySummary();
+},
 
-          if (!monthly[monthKey]) {
-            monthly[monthKey] = {
-              income: 0,
-              completedLoans: 0
-            };
-          }
-
-          const income = Math.max(
-            Number(loan.amount_paid || 0) -
-            Number(loan.requested_amount || 0),
-            0
-          );
-
-          monthly[monthKey].income += income;
-          monthly[monthKey].completedLoans += 1;
-        });
-
-      this.monthlyData = monthly;
-
-      this.renderMonthlySummary();
-    },
 
     renderMonthlySummary() {
       const container = document.getElementById(
