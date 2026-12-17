@@ -129,9 +129,7 @@ async loadMonthlySummary() {
         0
       );
 
-      const scamAdjustment = Number(
-  loan.requested_amount || 0
-);
+     const scamAdjustment = 1000;
 
 const income = loan.is_scam
   ? Math.max(normalIncome - scamAdjustment, 0)
