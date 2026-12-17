@@ -3148,6 +3148,19 @@ async function renderClients() {
 >
   Deactivate
 </button>
+
+<label style="display:block; margin-top:8px;">
+  <input
+    type="checkbox"
+    ${application.is_scam ? "checked" : ""}
+    onchange="toggleScamStatus(
+      '${escapeJsString(application.id)}',
+      this.checked
+    )"
+  >
+  Scam (₱1,000 adjustment)
+</label>
+
                 ${
                   application.payment_status !== "Paid"
                     ? `
@@ -6837,5 +6850,24 @@ async function confirmDeleteCustomerAccount(userId, fullName, email) {
   } catch (error) {
     console.error("Delete customer request failed:", error);
     alert("An unexpected error occurred. Please try again.");
+  }
+}
+
+async function toggleScamStatus(id, isScam) {
+  const { error } = await sb
+    .from("applications")
+    .update({ is_scam: isScam })
+    .eq("id", id);
+
+  if (error) {
+    alert("Unable to update scam status: " + error.message);
+    await renderClients();
+    return;
+  }
+
+  await renderClients();
+
+  if (window.GPPFinancialStatements?.initialized) {
+    await window.GPPFinancialStatements.loadMonthlySummary();
   }
 }
