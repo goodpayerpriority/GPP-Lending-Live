@@ -2767,6 +2767,8 @@ if (panelId === "financialStatementsPanel") {
     ?.classList.add("active-admin-tab");
 
   window.GPPFinancialStatements?.init();
+
+  window.GPPExpenseManagement?.init();
 }
   
 }
