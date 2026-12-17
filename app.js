@@ -2988,40 +2988,55 @@ async function renderClients() {
   }
 
   
+  
   // UPDATE ACTIVE CLIENTS SUMMARY TOTALS
   const activeClientRows = data || [];
 
+  // Deduct requested amounts of Scam borrowers.
   const totalLoanAmount = activeClientRows.reduce(
     (sum, application) => {
-      return sum + Number(application.requested_amount || 0);
+      const requestedAmount = Number(
+        application.requested_amount || 0
+      );
+
+      return sum + (
+        application.is_scam
+          ? 0
+          : requestedAmount
+      );
     },
     0
   );
 
+  // Deduct the entire outstanding balance,
+  // including accumulated penalties, for Scam borrowers.
   const totalDueAmount = activeClientRows.reduce(
-  (sum, application) => {
-    if (
-      String(application.payment_status || "").toLowerCase() === "paid" ||
-      String(application.loan_status || "").toLowerCase() === "paid"
-    ) {
-      return sum;
-    }
+    (sum, application) => {
+      const currentBalance =
+        getCurrentLoanBalance(application);
 
-    return sum + getCurrentLoanBalance(application);
-  },
-  0
-);
+      return sum + (
+        application.is_scam
+          ? 0
+          : currentBalance
+      );
+    },
+    0
+  );
 
   const totalLoanElement = $("activeTotalLoanAmount");
   const totalDueElement = $("activeTotalDue");
 
   if (totalLoanElement) {
-    totalLoanElement.textContent = formatMoney(totalLoanAmount);
+    totalLoanElement.textContent =
+      formatMoney(totalLoanAmount);
   }
 
   if (totalDueElement) {
-    totalDueElement.textContent = formatMoney(totalDueAmount);
+    totalDueElement.textContent =
+      formatMoney(totalDueAmount);
   }
+
 
 
   clientList.innerHTML =
