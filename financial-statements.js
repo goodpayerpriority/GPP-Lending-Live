@@ -97,9 +97,10 @@
           String(loan.loan_status || "").toLowerCase() === "completed" &&
           Number(loan.remaining_balance ?? 0) <= 0;
 
-        // Include completed loans and Scam borrowers only.
+        // Include completed loans and Scam borrowers.
         if (!isScam && !isPaidCompleted) return;
 
+        // Use the loan end date for unpaid Scam borrowers.
         const dateValue = isScam
           ? (
               loan.paid_at ||
@@ -133,23 +134,24 @@
           };
         }
 
-        if (isScam) {
-          // Deduct the exact requested amount.
-          const scamAdjustment = Number(
-            loan.requested_amount || 0
-          );
-
-          monthly[monthKey].income -= scamAdjustment;
-
-          // Scam borrowers are not counted as completed loans.
-          return;
-        }
-
         const normalIncome = Math.max(
           Number(loan.amount_paid || 0) -
           Number(loan.requested_amount || 0),
           0
         );
+
+        if (isScam) {
+          // Deduct the exact amount requested by the borrower.
+          const scamAdjustment = Number(
+            loan.requested_amount || 0
+          );
+
+          monthly[monthKey].income +=
+            normalIncome - scamAdjustment;
+
+          // Scam borrowers are not counted as completed loans.
+          return;
+        }
 
         monthly[monthKey].income += normalIncome;
         monthly[monthKey].completedLoans += 1;
