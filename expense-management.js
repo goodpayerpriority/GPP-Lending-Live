@@ -63,6 +63,12 @@
       );
     },
 
+     async refreshFinancialStatements() {
+  if (window.GPPFinancialStatements?.initialized) {
+    await window.GPPFinancialStatements.loadMonthlySummary();
+  }
+},
+
     async render() {
       const container = document.getElementById(
         "expenseManagementContent"
@@ -262,7 +268,8 @@
         }
 
         alert("Expense successfully recorded.");
-        await this.render();
+await this.render();
+await this.refreshFinancialStatements();
       });
 
       container.querySelectorAll("[data-action]").forEach(button => {
@@ -286,7 +293,8 @@
             }
 
             alert("Expense deleted.");
-            await this.render();
+await this.render();
+await this.refreshFinancialStatements();
           }
 
           if (button.dataset.action === "edit") {
@@ -337,7 +345,8 @@
       }
 
       alert("Expense updated.");
-      await this.render();
+await this.render();
+await this.refreshFinancialStatements();
     }
   };
 
