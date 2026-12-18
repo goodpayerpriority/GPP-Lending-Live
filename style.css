@@ -3255,3 +3255,298 @@ html.session-pending body {
     padding: 12px;
   }
 }
+
+
+/* =========================================
+   GPP LENDING - ADMIN FINANCIAL MODULES
+   UI polish only - existing functions preserved
+========================================= */
+
+/* Main module spacing */
+#financialStatementsPanel {
+  padding-bottom: 30px;
+}
+
+#financialStatementsPanel > .section-card {
+  padding: 28px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(20, 48, 85, 0.06);
+}
+
+#financialStatementsPanel #financialStatementsContent,
+#financialStatementsPanel #expenseManagementContent,
+#financialStatementsPanel #loanDisbursementContent {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Separate visual sections */
+#financialStatementsPanel #expenseManagementContent,
+#financialStatementsPanel #loanDisbursementContent {
+  margin-top: 38px;
+  padding-top: 30px;
+  border-top: 1px solid #e7edf5;
+}
+
+#financialStatementsPanel #expenseManagementContent .section-card,
+#financialStatementsPanel #loanDisbursementContent .section-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Consistent headings */
+#financialStatementsPanel #expenseManagementContent h2,
+#financialStatementsPanel #loanDisbursementContent h2 {
+  margin: 0 0 8px;
+  color: #102b50;
+  font-size: 26px;
+  font-weight: 750;
+}
+
+#financialStatementsPanel #expenseManagementContent h3,
+#financialStatementsPanel #loanDisbursementContent h3 {
+  margin: 28px 0 14px;
+  color: #18365f;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+#financialStatementsPanel #expenseManagementContent > .section-card > p,
+#financialStatementsPanel #loanDisbursementContent > .section-card > p {
+  color: #64748b;
+  line-height: 1.6;
+}
+
+/* Summary cards - all three modules */
+#financialStatementsPanel .financial-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 22px 0 28px;
+}
+
+#financialStatementsPanel .financial-summary-card {
+  min-width: 0;
+  padding: 21px;
+  border: 1px solid #e5ebf3;
+  border-radius: 16px;
+  background: #f8faff;
+  box-shadow: 0 4px 14px rgba(20, 48, 85, 0.045);
+}
+
+#financialStatementsPanel .financial-summary-card h3 {
+  margin: 0 0 12px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: .45px;
+  text-transform: uppercase;
+}
+
+#financialStatementsPanel .financial-summary-card p {
+  margin: 0;
+  color: #174a91;
+  font-size: clamp(21px, 2vw, 28px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+#financialStatementsPanel .financial-summary-card:nth-child(2) {
+  background: #f2fbf6;
+}
+
+#financialStatementsPanel .financial-summary-card:nth-child(2) p {
+  color: #16834b;
+}
+
+#financialStatementsPanel .financial-summary-card:nth-child(3) {
+  background: #fffaf0;
+}
+
+#financialStatementsPanel .financial-summary-card:nth-child(3) p {
+  color: #a66b12;
+}
+
+/* Forms */
+#financialStatementsPanel #expenseManagementContent form,
+#financialStatementsPanel #loanDisbursementContent form {
+  width: 100%;
+  margin-top: 18px;
+}
+
+#financialStatementsPanel #expenseManagementContent label,
+#financialStatementsPanel #loanDisbursementContent label {
+  display: block;
+  margin: 0 0 16px;
+  color: #243b5a;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+#financialStatementsPanel #expenseManagementContent input,
+#financialStatementsPanel #expenseManagementContent select,
+#financialStatementsPanel #expenseManagementContent textarea,
+#financialStatementsPanel #loanDisbursementContent input,
+#financialStatementsPanel #loanDisbursementContent select,
+#financialStatementsPanel #loanDisbursementContent textarea {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 7px;
+  padding: 11px 13px;
+  box-sizing: border-box;
+  border: 1px solid #dce4ee;
+  border-radius: 10px;
+  background: #fff;
+  color: #243b5a;
+  font: inherit;
+}
+
+#financialStatementsPanel #expenseManagementContent textarea,
+#financialStatementsPanel #loanDisbursementContent textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+
+#financialStatementsPanel #expenseManagementContent input:focus,
+#financialStatementsPanel #expenseManagementContent select:focus,
+#financialStatementsPanel #expenseManagementContent textarea:focus,
+#financialStatementsPanel #loanDisbursementContent input:focus,
+#financialStatementsPanel #loanDisbursementContent select:focus,
+#financialStatementsPanel #loanDisbursementContent textarea:focus {
+  outline: none;
+  border-color: #2870d8;
+  box-shadow: 0 0 0 3px rgba(40, 112, 216, .10);
+}
+
+/* Action buttons */
+#financialStatementsPanel #expenseManagementContent button,
+#financialStatementsPanel #loanDisbursementContent button {
+  min-height: 43px;
+  padding: 10px 19px;
+  border: 0;
+  border-radius: 10px;
+  background: #1261c9;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#financialStatementsPanel #expenseManagementContent button:hover,
+#financialStatementsPanel #loanDisbursementContent button:hover {
+  background: #0d4fa8;
+}
+
+/* Tables - contained scrolling for long records */
+#financialStatementsPanel #expenseManagementContent .scroll,
+#financialStatementsPanel #loanDisbursementContent .scroll,
+#financialStatementsPanel #expenseManagementContent .financial-table-wrapper,
+#financialStatementsPanel #loanDisbursementContent .financial-table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  max-height: 520px;
+  overflow: auto;
+  margin-top: 16px;
+  border: 1px solid #e3eaf3;
+  border-radius: 14px;
+  background: #fff;
+}
+
+#financialStatementsPanel #expenseManagementContent .admin-table,
+#financialStatementsPanel #loanDisbursementContent .admin-table {
+  width: 100%;
+  min-width: 650px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#financialStatementsPanel #expenseManagementContent .admin-table th,
+#financialStatementsPanel #expenseManagementContent .admin-table td,
+#financialStatementsPanel #loanDisbursementContent .admin-table th,
+#financialStatementsPanel #loanDisbursementContent .admin-table td {
+  padding: 13px 15px;
+  border-bottom: 1px solid #edf1f6;
+  text-align: left;
+  vertical-align: middle;
+  font-size: 13px;
+}
+
+#financialStatementsPanel #expenseManagementContent .admin-table th,
+#financialStatementsPanel #loanDisbursementContent .admin-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #eff4fb;
+  color: #25466f;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+#financialStatementsPanel #expenseManagementContent .admin-table td,
+#financialStatementsPanel #loanDisbursementContent .admin-table td {
+  color: #354b67;
+}
+
+#financialStatementsPanel #expenseManagementContent .admin-table tbody tr:hover,
+#financialStatementsPanel #loanDisbursementContent .admin-table tbody tr:hover {
+  background: #f6f9fd;
+}
+
+/* Financial statements table */
+#financialStatementsPanel .financial-table-wrapper {
+  max-height: 520px;
+  overflow: auto;
+}
+
+#financialStatementsPanel .financial-statements-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* Chart spacing */
+#financialStatementsPanel .financial-chart-wrapper {
+  height: 360px !important;
+  margin: 18px 0 28px;
+}
+
+/* Responsive layout */
+@media (max-width: 900px) {
+  #financialStatementsPanel .financial-summary-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  #financialStatementsPanel > .section-card {
+    padding: 16px;
+  }
+
+  #financialStatementsPanel .financial-summary-cards {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  #financialStatementsPanel .financial-summary-card {
+    padding: 17px;
+  }
+
+  #financialStatementsPanel #expenseManagementContent h2,
+  #financialStatementsPanel #loanDisbursementContent h2 {
+    font-size: 22px;
+  }
+
+  #financialStatementsPanel .financial-chart-wrapper {
+    height: 300px !important;
+    padding: 10px;
+  }
+
+  #financialStatementsPanel #expenseManagementContent .scroll,
+  #financialStatementsPanel #loanDisbursementContent .scroll {
+    max-height: 420px;
+  }
+}
