@@ -2,7 +2,8 @@
 /* =========================================
    GPP LENDING - FINANCIAL STATEMENTS
    Separate Admin-only module
-   Does not modify existing Admin functions
+   Includes monthly expense deductions
+   Existing Admin and Expense functions untouched
 ========================================= */
 
 (function () {
@@ -69,6 +70,7 @@
 
       if (!container) return;
 
+      // Retrieve loan records.
       const { data, error } = await sb
         .from("applications")
         .select(
@@ -77,17 +79,55 @@
 
       if (error) {
         console.error(
-          "Financial Statements query failed:",
+          "Financial Statements loan query failed:",
           error
         );
 
         container.innerHTML =
-          "<p>Unable to retrieve financial data. Please check database permissions.</p>";
+          "<p>Unable to retrieve loan financial data.</p>";
+
+        return;
+      }
+
+      // Retrieve expense records.
+      const {
+        data: expenseData,
+        error: expenseError
+      } = await sb
+        .from("gpp_expenses")
+        .select("expense_date, amount");
+
+      if (expenseError) {
+        console.error(
+          "Financial Statements expense query failed:",
+          expenseError
+        );
+
+        container.innerHTML =
+          "<p>Unable to retrieve expense records. Please check database permissions.</p>";
 
         return;
       }
 
       const monthly = {};
+
+      // Helper: create monthly record if it does not exist.
+      const ensureMonth = (monthKey) => {
+        if (!monthly[monthKey]) {
+          monthly[monthKey] = {
+            income: 0,
+            expenses: 0,
+            netIncome: 0,
+            completedLoans: 0
+          };
+        }
+
+        return monthly[monthKey];
+      };
+
+      // =====================================
+      // LOAN INCOME AND SCAM ADJUSTMENTS
+      // =====================================
 
       (data || []).forEach((loan) => {
         const isScam = loan.is_scam === true;
@@ -100,7 +140,6 @@
         // Include completed loans and Scam borrowers.
         if (!isScam && !isPaidCompleted) return;
 
-        // Use the loan end date for unpaid Scam borrowers.
         const dateValue = isScam
           ? (
               loan.paid_at ||
@@ -127,12 +166,7 @@
           }
         ).format(date);
 
-        if (!monthly[monthKey]) {
-          monthly[monthKey] = {
-            income: 0,
-            completedLoans: 0
-          };
-        }
+        const month = ensureMonth(monthKey);
 
         const normalIncome = Math.max(
           Number(loan.amount_paid || 0) -
@@ -141,20 +175,51 @@
         );
 
         if (isScam) {
-          // Deduct the exact amount requested by the borrower.
+          // Deduct the exact requested amount.
           const scamAdjustment = Number(
             loan.requested_amount || 0
           );
 
-          monthly[monthKey].income +=
+          month.income +=
             normalIncome - scamAdjustment;
 
           // Scam borrowers are not counted as completed loans.
           return;
         }
 
-        monthly[monthKey].income += normalIncome;
-        monthly[monthKey].completedLoans += 1;
+        month.income += normalIncome;
+        month.completedLoans += 1;
+      });
+
+      // =====================================
+      // MONTHLY EXPENSE DEDUCTIONS
+      // =====================================
+
+      (expenseData || []).forEach((expense) => {
+        if (!expense.expense_date) return;
+
+        // expense_date is stored as YYYY-MM-DD.
+        // Use the exact recorded month.
+        const monthKey = String(
+          expense.expense_date
+        ).slice(0, 7);
+
+        if (!/^\d{4}-\d{2}$/.test(monthKey)) return;
+
+        const month = ensureMonth(monthKey);
+
+        month.expenses += Number(
+          expense.amount || 0
+        );
+      });
+
+      // =====================================
+      // CALCULATE NET INCOME
+      // =====================================
+
+      Object.values(monthly).forEach((month) => {
+        month.netIncome =
+          month.income - month.expenses;
       });
 
       this.monthlyData = monthly;
@@ -194,13 +259,19 @@
         }
 
         container.innerHTML =
-          "<p>No completed loan records found.</p>";
+          "<p>No financial records found.</p>";
 
         return;
       }
 
+      // Net income after expenses and scam adjustments.
       const totalIncome = filteredEntries.reduce(
-        (sum, item) => sum + item[1].income,
+        (sum, item) => sum + item[1].netIncome,
+        0
+      );
+
+      const totalExpenses = filteredEntries.reduce(
+        (sum, item) => sum + item[1].expenses,
         0
       );
 
@@ -209,15 +280,16 @@
         0
       );
 
+      // Highest month is based on NET income.
       const highestMonth = filteredEntries.reduce(
         (highest, current) =>
-          current[1].income > highest[1].income
+          current[1].netIncome > highest[1].netIncome
             ? current
             : highest
       );
 
       const formatPeso = (amount) =>
-        "₱" + amount.toLocaleString("en-PH", {
+        "₱" + Number(amount).toLocaleString("en-PH", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2
         });
@@ -250,9 +322,15 @@
         </div>
 
         <div class="financial-summary-cards">
+
           <div class="financial-summary-card">
-            <h3>Total Income</h3>
+            <h3>Total Income (Net)</h3>
             <p>${formatPeso(totalIncome)}</p>
+          </div>
+
+          <div class="financial-summary-card">
+            <h3>Total Expenses</h3>
+            <p>${formatPeso(totalExpenses)}</p>
           </div>
 
           <div class="financial-summary-card">
@@ -264,12 +342,13 @@
             <h3>Highest Income Month</h3>
             <p>${highestMonth[0]}</p>
             <small>
-              ${formatPeso(highestMonth[1].income)}
+              ${formatPeso(highestMonth[1].netIncome)}
             </small>
           </div>
+
         </div>
 
-        <h3>Monthly Income and Completed Loans</h3>
+        <h3>Monthly Net Income and Expenses</h3>
 
         <div class="financial-chart-wrapper"
              style="position:relative; width:100%; height:350px;">
@@ -283,7 +362,9 @@
             <thead>
               <tr>
                 <th>Month</th>
-                <th>Total Income</th>
+                <th>Loan Income</th>
+                <th>Expenses</th>
+                <th>Net Income</th>
                 <th>Completed Loans</th>
               </tr>
             </thead>
@@ -293,6 +374,8 @@
                 <tr>
                   <td>${month}</td>
                   <td>${formatPeso(values.income)}</td>
+                  <td>${formatPeso(values.expenses)}</td>
+                  <td>${formatPeso(values.netIncome)}</td>
                   <td>${values.completedLoans}</td>
                 </tr>
               `).join("")}
@@ -301,6 +384,13 @@
             <tfoot>
               <tr>
                 <th>TOTAL</th>
+                <th>${formatPeso(
+                  filteredEntries.reduce(
+                    (sum, item) => sum + item[1].income,
+                    0
+                  )
+                )}</th>
+                <th>${formatPeso(totalExpenses)}</th>
                 <th>${formatPeso(totalIncome)}</th>
                 <th>${totalLoans}</th>
               </tr>
@@ -335,15 +425,31 @@
 
           datasets: [
             {
-              label: "Total Income (₱)",
+              label: "Net Income (₱)",
 
               data: filteredEntries.map(
-                ([, values]) => values.income
+                ([, values]) => values.netIncome
               ),
 
               yAxisID: "y",
               borderColor: "#2563eb",
               backgroundColor: "rgba(37, 99, 235, 0.12)",
+              borderWidth: 3,
+              pointRadius: 4,
+              tension: 0.3,
+              fill: false
+            },
+
+            {
+              label: "Expenses (₱)",
+
+              data: filteredEntries.map(
+                ([, values]) => values.expenses
+              ),
+
+              yAxisID: "y",
+              borderColor: "#dc2626",
+              backgroundColor: "rgba(220, 38, 38, 0.12)",
               borderWidth: 3,
               pointRadius: 4,
               tension: 0.3,
@@ -387,11 +493,11 @@
             y: {
               type: "linear",
               position: "left",
-              beginAtZero: true,
+              beginAtZero: false,
 
               title: {
                 display: true,
-                text: "Total Income (₱)"
+                text: "Amount (₱)"
               },
 
               ticks: {
