@@ -12,6 +12,7 @@
   window.GPPFinancialStatements = {
     initialized: false,
     loading: false,
+   refreshing: false,
     monthlyData: {},
     monthlyChart: null,
     selectedYear: "all",
@@ -295,7 +296,22 @@
         });
 
       container.innerHTML = `
-        <div class="financial-filter">
+  <div style="
+    display:flex;
+    justify-content:flex-end;
+    margin-bottom:15px;
+  ">
+    <button
+      type="button"
+      id="refreshFinancialStatements"
+      class="primary"
+      style="padding:11px 20px;"
+    >
+      ↻ Refresh Financial Statements
+    </button>
+  </div>
+
+  <div class="financial-filter">
           <label for="financialYearFilter">
             Select Year:
           </label>
@@ -525,6 +541,28 @@
               }
             }
           }
+        }
+          });
+
+      // REFRESH FINANCIAL STATEMENTS
+      const refreshButton = document.getElementById(
+        "refreshFinancialStatements"
+      );
+
+      refreshButton?.addEventListener("click", async () => {
+        if (this.refreshing) return;
+
+        this.refreshing = true;
+        refreshButton.disabled = true;
+        refreshButton.textContent = "Refreshing...";
+
+        try {
+          await this.loadMonthlySummary();
+        } catch (error) {
+          console.error("Financial Statements refresh error:", error);
+          alert("Unable to refresh financial statements. Please try again.");
+        } finally {
+          this.refreshing = false;
         }
       });
     }
